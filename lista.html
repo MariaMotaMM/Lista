@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lista</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .progress-bar {
+      width: 100%;
+      background-color: #eee;
+      border-radius: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .progress {
+      height: 20px;
+      width: 0%;
+      background-color: #4caf50;
+      text-align: center;
+      color: white;
+      border-radius: 8px;
+    }
+
+    input[type="text"] {
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <button onclick="window.location.href='index.html'" id="botao-voltar">Voltar</button>
+  <h2 id="tituloLista"></h2>
+
+  <div id="list">
+  </div>
+
+  <div class="progress-bar" id="barraContainer">
+    <div class="progress" id="progresso">0%</div>
+  </div>
+ <button onclick="criarNovoItem()">Adicionar Item</button>
+  <script>
+    let itens = [];
+    let nomeLista = "";
+
+    function obterNomeLista() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("nome") || "lista";
+
+      params.classList.add("nome-lista")
+
+
+    }
+
+    function getStorageKey() {
+      return "itens_" + nomeLista;
+    }
+
+    function salvarItens() {
+      localStorage.setItem(getStorageKey(), JSON.stringify(itens));
+    }
+
+    function carregarItens() {
+      const listDiv = document.getElementById("list");
+      listDiv.innerHTML = "";
+
+      const dados = localStorage.getItem(getStorageKey());
+      if (dados) {
+        itens = JSON.parse(dados);
+        itens.forEach((item, index) => adicionarItem(item, index));
+        atualizarProgresso(); // atualiza se houver dados
+      }
+    }
+
+    function atualizarProgresso() {
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+      const total = checkboxes.length;
+      const marcados = Array.from(checkboxes).filter(cb => cb.checked).length;
+
+      const porcentagem = total === 0 ? 0 : Math.round((marcados / total) * 100);
+      const barra = document.getElementById("progresso");
+
+      barra.style.width = porcentagem + "%";
+      barra.textContent = porcentagem + "%";
+
+      // Mostrar barra só se pelo menos 1 checkbox foi marcado
+      document.getElementById("barraContainer").style.display = marcados > 0 ? "block" : "none";
+    }
+
+    function adicionarItem(item, index) {
+      const container = document.createElement("div");
+      const divCheckInput= document.createElement("div");
+      const divButtons= document.createElement("div")
+
+      divCheckInput.classList.add("div-input");
+      divButtons.classList.add("div-button");
+      container.appendChild(divCheckInput);
+      container.appendChild(divButtons);
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = item.concluido;
+
+      const inputText = document.createElement("input");
+      inputText.type = "text";
+      inputText.value = item.texto;
+      inputText.readOnly = item.texto !== "";
+
+      const botaoSalvar = document.createElement("input");
+      botaoSalvar.type = "button";
+      botaoSalvar.value = "💾";
+
+      const buttonEditar = document.createElement("input");
+      buttonEditar.type = "button";
+      buttonEditar.value = "✏️";
+      buttonEditar.style.display = item.texto === "" ? "none" : "inline";
+
+      buttonEditar.classList.add("botao-editar");
+
+      const buttonRemover = document.createElement("input");
+      buttonRemover.type = "button";
+      buttonRemover.value = "❌";
+     // buttonRemover.style.display = item.texto === "" ? "none" : "inline";
+     buttonRemover.style.display
+
+      checkbox.addEventListener("change", function () {
+        item.concluido = checkbox.checked;
+        inputText.style.textDecoration = checkbox.checked ? 'line-through' : 'none';
+        salvarItens();
+        atualizarProgresso();
+      });
+
+      botaoSalvar.addEventListener("click", function () {
+        if (inputText.value.trim() === "") {
+          alert("Digite algo antes de salvar.");
+          return;
+        }
+
+        item.texto = inputText.value;
+        inputText.readOnly = true;
+        salvarItens();
+
+        buttonEditar.style.display = "inline";
+        buttonRemover.style.display = "inline";
+        botaoSalvar.style.display = "none";
+        inputText.style.border="none";
+      });
+
+      buttonEditar.addEventListener("click", function () {
+        inputText.readOnly = false;
+        inputText.focus();
+        botaoSalvar.style.display = "inline";
+      });
+
+      buttonRemover.addEventListener("click", function () {
+        container.remove();
+        itens.splice(index, 1);
+        salvarItens();
+        atualizarProgresso();
+      });
+
+      divCheckInput.appendChild(checkbox);
+      divCheckInput.appendChild(inputText);
+      divButtons.appendChild(botaoSalvar);
+      divButtons.appendChild(buttonEditar);
+      divButtons.appendChild(buttonRemover);
+
+      inputText.style.textDecoration = item.concluido ? 'line-through' : 'none';
+
+      document.getElementById("list").appendChild(container);
+      
+       buttonEditar.classList.add("botao-editar");
+       buttonRemover.classList.add("botao-remover");
+       botaoSalvar.classList.add("botao-salvar")
+    }
+
+    function criarNovoItem() {
+      const novoItem = {
+        texto: "",
+        concluido: false
+      };
+      itens.push(novoItem);
+      adicionarItem(novoItem, itens.length - 1);
+      salvarItens();
+    }
+
+    window.onload = function () {
+      nomeLista = obterNomeLista();
+      document.getElementById("tituloLista").textContent = `Lista: ${nomeLista}`;
+      carregarItens();
+    };
+  </script>
+</body>
+</html>

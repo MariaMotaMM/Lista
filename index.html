@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Minhas Listas</title>
+</head>
+<body>
+  <h2>Minha Listas</h2>
+  <button onclick="adicionarLista()">Adicionar nova Lista</button>
+
+  <div id="formCriarLista" style="display: none;">
+    <input type="text" id="nomeLista" placeholder="Digite o nome da lista">
+    <button onclick="criarLista()">Criar Lista</button>
+  </div>
+
+  <div id="listasSalvas"></div>
+
+  <script>
+    function adicionarLista(){
+      document.getElementById("formCriarLista").style.display = "block";
+    }
+
+    function criarLista() {
+      const nomeLista = document.getElementById("nomeLista").value.trim();
+
+      if (nomeLista !== "") {
+        let listas = JSON.parse(localStorage.getItem('listasCriadas')) || [];
+
+        // Verifica se já existe
+        if (!listas.find(l => l.nome === nomeLista)) {
+          const novaLista = {
+            nome: nomeLista,
+            dataCriacao: new Date().toLocaleString()
+          };
+          listas.push(novaLista);
+          localStorage.setItem('listasCriadas', JSON.stringify(listas));
+        }
+
+        const nomeParam = encodeURIComponent(nomeLista);
+        window.open(`lista.html?nome=${nomeParam}`, '_blank');
+
+        document.getElementById("nomeLista").value = "";
+        document.getElementById("formCriarLista").style.display = "none";
+        mostrarListas();
+      } else {
+        alert("Por favor, digite um nome para a lista.");
+      }
+    }
+
+    function mostrarListas() {
+      const container = document.getElementById('listasSalvas');
+      container.innerHTML = '';
+
+      let listas = JSON.parse(localStorage.getItem('listasCriadas')) || [];
+
+      if (listas.length === 0) {
+        container.textContent = "Nenhuma lista criada ainda.";
+        return;
+      }
+
+      listas.forEach((lista, index) => {
+        const bloco = document.createElement('div');
+        bloco.style.border = '1px solid #ccc';
+        bloco.style.padding = '10px';
+        bloco.style.margin = '10px 0';
+
+        const link = document.createElement('a');
+        link.href = `lista.html?nome=${encodeURIComponent(lista.nome)}`;
+        link.target = '_blank';
+        link.textContent = lista.nome;
+        link.style.display = 'block';
+        link.style.fontWeight = 'bold';
+
+        const data = document.createElement('div');
+        data.textContent = `Criada em: ${lista.dataCriacao}`;
+
+        const btnExcluir = document.createElement('button');
+        btnExcluir.textContent = '🗑️ Excluir';
+        btnExcluir.onclick = () => excluirLista(lista.nome);
+
+        const btnRenomear = document.createElement('button');
+        btnRenomear.textContent = '✏️ Renomear';
+        btnRenomear.style.marginLeft = '10px';
+        btnRenomear.onclick = () => renomearLista(lista.nome);
+
+        bloco.appendChild(link);
+        bloco.appendChild(data);
+        bloco.appendChild(btnExcluir);
+        bloco.appendChild(btnRenomear);
+        container.appendChild(bloco);
+      });
+    }
+
+    function excluirLista(nome) {
+      if (!confirm(`Tem certeza que deseja excluir a lista "${nome}"?`)) return;
+
+      let listas = JSON.parse(localStorage.getItem('listasCriadas')) || [];
+      listas = listas.filter(l => l.nome !== nome);
+      localStorage.setItem('listasCriadas', JSON.stringify(listas));
+
+      // Remove também os itens da lista
+      localStorage.removeItem(`itens_${nome}`);
+      mostrarListas();
+    }
+
+    function renomearLista(nomeAntigo) {
+      const novoNome = prompt("Digite o novo nome da lista:", nomeAntigo);
+      if (!novoNome || novoNome.trim() === "" || novoNome === nomeAntigo) return;
+
+      let listas = JSON.parse(localStorage.getItem('listasCriadas')) || [];
+
+      if (listas.find(l => l.nome === novoNome)) {
+        alert("Já existe uma lista com esse nome.");
+        return;
+      }
+
+      // Atualiza nome na lista
+      listas = listas.map(l => {
+        if (l.nome === nomeAntigo) {
+          return { nome: novoNome, dataCriacao: l.dataCriacao };
+        }
+        return l;
+      });
+
+      // Renomeia os dados da lista
+      const dados = localStorage.getItem(`itens_${nomeAntigo}`);
+      if (dados) {
+        localStorage.setItem(`itens_${novoNome}`, dados);
+        localStorage.removeItem(`itens_${nomeAntigo}`);
+      }
+
+      localStorage.setItem('listasCriadas', JSON.stringify(listas));
+      mostrarListas();
+    }
+
+    window.onload = mostrarListas;
+  </script>
+</body>
+</html>
